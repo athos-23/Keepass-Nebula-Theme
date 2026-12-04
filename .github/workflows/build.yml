@@ -1,0 +1,66 @@
+
+name: Build KeePass Nebula UI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Download KeePass 2.62
+        shell: pwsh
+        run: |
+          $url = "https://downloads.sourceforge.net/project/keepass/KeePass%202.x/2.62/KeePass-2.62.zip"
+
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\keepass.zip"
+
+          Expand-Archive `
+            "$env:RUNNER_TEMP\keepass.zip" `
+            "$env:RUNNER_TEMP\KeePass" `
+            -Force
+
+          $exe = Get-ChildItem "$env:RUNNER_TEMP\KeePass" -Filter KeePass.exe -Recurse |
+            Select-Object -First 1
+
+          if (!$exe) {
+            throw "KeePass.exe non trovato"
+          }
+
+          "KEEPASS_DIR=$($exe.Directory.FullName)" |
+            Out-File $env:GITHUB_ENV -Append
+
+      - name: Build DLL
+        shell: pwsh
+        run: |
+          msbuild KeePassProtonUI.csproj `
+            /p:Configuration=Release `
+            /p:KeepassDir="$env:KEEPASS_DIR" `
+            /verbosity:minimal
+
+      - name: Prepare artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts
+
+          Copy-Item `
+            "bin\Release\KeePassProtonUI.dll" `
+            "artifacts\KeePassProtonUI.dll"
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeePassProtonUI-DLL
+          path: artifacts/KeePassProtonUI.dll
