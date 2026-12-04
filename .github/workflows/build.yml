@@ -21,60 +21,48 @@ jobs:
         uses: microsoft/setup-msbuild@v3
 
       
+     
       - name: Download KeePass 2.61
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
 
-          $url = "https://sourceforge.net/projects/keepass/files/KeePass%202.x/2.61/KeePass-2.61.zip/download"
-
+          $url = "https://keepass.info/filepool/KeePass-2.61.zip"
           $zip = "$env:RUNNER_TEMP\KeePass-2.61.zip"
           $dest = "$env:RUNNER_TEMP\KeePass"
 
           Write-Host "Downloading KeePass 2.61..."
 
-          curl.exe -L --fail --retry 3 `
-            -A "Mozilla/5.0" `
-            -o $zip $url
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "Download KeePass fallito: curl exit $LASTEXITCODE"
-          }
+          Invoke-WebRequest -Uri $url -OutFile $zip
 
           if (!(Test-Path $zip)) {
-            throw "Archivio KeePass non trovato"
+            throw "Download non riuscito"
           }
 
-          if ((Get-Item $zip).Length -lt 100000) {
-            throw "Archivio scaricato troppo piccolo"
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+
+          $expected = "BD8FE3E39198FF18DAA4D338D008B582E1BF1B00742BA81783FAC5DD4877CFD9"
+
+          if ($hash -ne $expected) {
+            throw "SHA256 non corrispondente: $hash"
           }
 
-          Write-Host "Checking ZIP archive..."
-
-          try {
-            Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-            [System.IO.Compression.ZipFile]::OpenRead($zip).Dispose()
-          }
-          catch {
-            throw "Archivio ZIP non valido: $($_.Exception.Message)"
-          }
-
-          Write-Host "Extracting KeePass..."
+          Write-Host "SHA256 verificato!"
 
           Expand-Archive -Path $zip -DestinationPath $dest -Force
 
           $exe = Get-ChildItem $dest -Filter KeePass.exe -Recurse |
             Select-Object -First 1
 
-          if ($null -eq $exe) {
-            throw "KeePass.exe non trovato nell'archivio"
+          if (!$exe) {
+            throw "KeePass.exe non trovato"
           }
-
-          Write-Host "KeePass found: $($exe.FullName)"
 
           "KEEPASS_DIR=$($exe.Directory.FullName)" |
             Out-File $env:GITHUB_ENV -Append
+
+          Write-Host "KeePass 2.61 pronto!"
+
 
 
       - name: Build DLL
