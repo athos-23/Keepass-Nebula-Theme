@@ -68,8 +68,7 @@ namespace KeePassProtonUI
             StackPanel sidebar = new StackPanel();
             sidebar.Background = panel;
             sidebar.Margin = new Thickness(0);
-            sidebar.Padding = new Thickness(16);
-
+            
             TextBlock logo = MakeText(
                 "KeePass Proton",
                 19,
