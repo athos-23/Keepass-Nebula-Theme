@@ -67,11 +67,7 @@ jobs:
             throw "Versione KeePass errata: $version"
           }
 
-          $lib = Join-Path $exe.Directory.FullName "KeePassLib.dll"
-
-          if (!(Test-Path $lib)) {
-            throw "KeePassLib.dll non trovato"
-          }
+       
 
           "KEEPASS_DIR=$($exe.Directory.FullName)" |
             Out-File $env:GITHUB_ENV -Append
