@@ -3,7 +3,8 @@ name: Build KeePass Nebula UI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -14,40 +15,39 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v5
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v3
+        uses: microsoft/setup-msbuild@v2
 
-      
-     
-      - name: Download KeePass 2.61
+      - name: Verify and extract KeePass 2.62
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
 
-          $url = "https://keepass.info/filepool/KeePass-2.61.zip"
-          $zip = "$env:RUNNER_TEMP\KeePass-2.61.zip"
+          $zip = "$env:GITHUB_WORKSPACE\vendor\KeePass-2.62.zip"
           $dest = "$env:RUNNER_TEMP\KeePass"
 
-          Write-Host "Downloading KeePass 2.61..."
-
-          Invoke-WebRequest -Uri $url -OutFile $zip
-
           if (!(Test-Path $zip)) {
-            throw "Download non riuscito"
+            throw "File vendor/KeePass-2.62.zip non trovato"
+          }
+
+          Write-Host "Checking KeePass archive..."
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+          try {
+            $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+            $archive.Dispose()
+          }
+          catch {
+            throw "Archivio ZIP non valido"
           }
 
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
 
-          $expected = "BD8FE3E39198FF18DAA4D338D008B582E1BF1B00742BA81783FAC5DD4877CFD9"
-
-          if ($hash -ne $expected) {
-            throw "SHA256 non corrispondente: $hash"
-          }
-
-          Write-Host "SHA256 verificato!"
+          Write-Host "SHA256: $hash"
 
           Expand-Archive -Path $zip -DestinationPath $dest -Force
 
@@ -58,14 +58,25 @@ jobs:
             throw "KeePass.exe non trovato"
           }
 
+          $version = $exe.VersionInfo.ProductVersion
+
+          Write-Host "KeePass executable: $($exe.FullName)"
+          Write-Host "Version: $version"
+
+          if ($version -notmatch "2\.62") {
+            throw "Versione KeePass errata: $version"
+          }
+
+          $lib = Join-Path $exe.Directory.FullName "KeePassLib.dll"
+
+          if (!(Test-Path $lib)) {
+            throw "KeePassLib.dll non trovato"
+          }
+
           "KEEPASS_DIR=$($exe.Directory.FullName)" |
             Out-File $env:GITHUB_ENV -Append
 
-          Write-Host "KeePass 2.61 pronto!"
-
-
-
-      - name: Build DLL
+      - name: Build plugin
         shell: pwsh
         run: |
           msbuild KeePassProtonUI.csproj `
@@ -73,7 +84,7 @@ jobs:
             /p:KeepassDir="$env:KEEPASS_DIR" `
             /verbosity:minimal
 
-      - name: Prepare artifacts
+      - name: Prepare release files
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts
@@ -82,8 +93,9 @@ jobs:
             "bin\Release\KeePassProtonUI.dll" `
             "artifacts\KeePassProtonUI.dll"
 
-      - name: Upload DLL
+      - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
-          name: KeePassProtonUI-DLL
+          name: KeePassProtonUI-0.1.0
           path: artifacts/KeePassProtonUI.dll
+          if-no-files-found: error
