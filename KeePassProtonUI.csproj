@@ -24,9 +24,9 @@
     <Reference Include="PresentationFramework" />
 
     <Reference Include="KeePass">
-      <HintPath>C:\KeePass\KeePass.exe</HintPath>
-      <Private>False</Private>
-    </Reference>
+  <HintPath>$(KeepassDir)\KeePass.exe</HintPath>
+  <Private>False</Private>
+</Reference>
 
     <Reference Include="KeePassLib">
       <HintPath>C:\KeePass\KeePassLib.dll</HintPath>
