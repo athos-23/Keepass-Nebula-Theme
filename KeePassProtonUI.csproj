@@ -33,7 +33,7 @@
 
   <ItemGroup>
     <Compile Include="ProtonUIPlugin.cs" />
-    <Compile Include="ProtonMainWindow.cs" />
+    <Compile Include="ProtonMainForm.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
 
