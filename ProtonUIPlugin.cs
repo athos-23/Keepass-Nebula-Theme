@@ -2,75 +2,70 @@
 using System;
 using System.Windows.Forms;
 using KeePass.Plugins;
-using System.Windows.Interop;
 
 namespace KeePassProtonUI
 {
     public sealed class KeePassProtonUIExt : Plugin
     {
         private IPluginHost host;
+        private ProtonMainForm window;
 
         public override bool Initialize(IPluginHost pluginHost)
         {
-            if (pluginHost == null)
-                return false;
+            if (pluginHost == null) return false;
 
             host = pluginHost;
             return true;
         }
 
-        public override ToolStripMenuItem GetMenuItem(
-            PluginMenuType menuType)
+        public override ToolStripMenuItem GetMenuItem(PluginMenuType type)
         {
-            if (menuType != PluginMenuType.Main)
+            if (type != PluginMenuType.Main)
                 return null;
 
             ToolStripMenuItem item =
                 new ToolStripMenuItem("KeePass Proton UI");
 
-            item.Click += OnOpenClicked;
+            item.Click += delegate
+            {
+                OpenWindow();
+            };
 
             return item;
         }
 
-        private void OnOpenClicked(object sender, EventArgs e)
+        private void OpenWindow()
         {
             if (host == null || host.Database == null ||
                 !host.Database.IsOpen)
             {
-                MessageBox.Show(
-                    "Apri prima un database KeePass.",
-                    "KeePass Proton UI",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-
+                MessageBox.Show("Apri prima un database.",
+                    "KeePass Proton UI");
                 return;
             }
 
-            try
+            if (window != null && !window.IsDisposed)
             {
-                ProtonMainWindow window =
-                    new ProtonMainWindow(host);
-
-                WindowInteropHelper helper =
-    new WindowInteropHelper(window);
-
-helper.Owner = host.MainWindow.Handle;
-
-window.ShowDialog();
+                window.Activate();
+                window.RefreshEntries();
+                return;
             }
-            catch (Exception ex)
+
+            window = new ProtonMainForm(host);
+            window.FormClosed += delegate
             {
-                MessageBox.Show(
-                    "Errore durante l'apertura:\n" + ex.Message,
-                    "KeePass Proton UI",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
-            }
+                window = null;
+            };
+
+            window.Show(host.MainWindow);
         }
 
         public override void Terminate()
         {
+            if (window != null && !window.IsDisposed)
+                window.Close();
+
+            window = null;
             host = null;
         }
     }
