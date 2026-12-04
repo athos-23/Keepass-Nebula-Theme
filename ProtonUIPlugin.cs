@@ -2,6 +2,7 @@
 using System;
 using System.Windows.Forms;
 using KeePass.Plugins;
+using System.Windows.Interop;
 
 namespace KeePassProtonUI
 {
@@ -51,8 +52,12 @@ namespace KeePassProtonUI
                 ProtonMainWindow window =
                     new ProtonMainWindow(host);
 
-                window.ShowDialog(
-                    host.MainWindow);
+                WindowInteropHelper helper =
+    new WindowInteropHelper(window);
+
+helper.Owner = host.MainWindow.Handle;
+
+window.ShowDialog();
             }
             catch (Exception ex)
             {
