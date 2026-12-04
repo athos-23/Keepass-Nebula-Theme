@@ -15,19 +15,21 @@
     <OutputPath>bin\$(Configuration)\</OutputPath>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Reference Include="System" />
-    <Reference Include="System.Core" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="WindowsBase" />
-    <Reference Include="PresentationCore" />
-    <Reference Include="PresentationFramework" />
+ <ItemGroup>
+  <Reference Include="System" />
+  <Reference Include="System.Core" />
+  <Reference Include="System.Drawing" />
+  <Reference Include="System.Windows.Forms" />
 
-    <Reference Include="KeePass">
-  <HintPath>$(KeepassDir)\KeePass.exe</HintPath>
-  <Private>False</Private>
-</Reference>
-  </ItemGroup>
+  <Reference Include="WindowsBase" />
+  <Reference Include="PresentationCore" />
+  <Reference Include="PresentationFramework" />
+
+  <Reference Include="KeePass">
+    <HintPath>$(KeepassDir)\KeePass.exe</HintPath>
+    <Private>False</Private>
+  </Reference>
+</ItemGroup>
 
   <ItemGroup>
     <Compile Include="ProtonUIPlugin.cs" />
